@@ -73,6 +73,9 @@ class PowerScriptApp(App):
         # Ordnet jede Eingabezeile dem zugehörigen Skriptnamen zu.
         self.script_input_names = {}
 
+        # Ordnet jeden Fortsetzen-Button dem zugehörigen Skriptnamen zu.
+        self.script_continue_button_names = {}
+
         # Zählt die Tabs, damit jeder eine eindeutige ID erhält.
         self.next_tab_number = 1
 
@@ -305,11 +308,19 @@ class PowerScriptApp(App):
     async def create_script_tab(self, name: str) -> None:
         """Erstellt einen eigenen Tab für ein Skript."""
 
-        # Prüft, ob für dieses Skript bereits ein Tab existiert.
         if name in self.script_logs:
 
             # Leert das alte Log, wenn das Skript erneut gestartet wird.
             self.script_logs[name].clear()
+
+            # Setzt den Fortsetzen-Button zurück.
+            for button_id, script_name in self.script_continue_button_names.items():
+
+                if script_name == name:
+                    button = self.query_one(f"#{button_id}", Button)
+                    button.display = False
+                    button.disabled = True
+                    break
 
             # Aktiviert den bereits vorhandenen Tab.
             self.tabs.active = self.script_tab_ids[name]
@@ -340,13 +351,36 @@ class PowerScriptApp(App):
             classes="script-input",
         )
 
+        # Erstellt den Button zum automatischen Fortsetzen.
+        continue_button_id = f"continue-button-{tab_number}"
+
+        continue_button = Button(
+            "Fortsetzen (1)",
+            id=continue_button_id,
+            classes="continue-button",
+            disabled=True,
+        )
+
+        # Der Button ist zunächst ausgeblendet.
+        continue_button.display = False
+
+        # Merkt sich, zu welchem Skript die Eingabe gehört.
+        self.script_input_names[input_id] = name
+        self.script_continue_button_names[continue_button_id] = name
+
         # Merkt sich, zu welchem Skript diese Eingabe gehört.
         self.script_input_names[input_id] = name
 
-        # Gruppiert Log und Eingabezeile in einem gemeinsamen Bereich.
+        # Gruppiert Log, Eingabezeile und Fortsetzen-Button.
+        input_area = Horizontal(
+            continue_button,
+            script_input,
+            classes="script-input-area",
+        )
+
         script_content = Vertical(
             script_log,
-            script_input,
+            input_area,
         )
 
         # Erstellt den neuen Tab mit dem gemeinsamen Inhaltsbereich.
@@ -535,6 +569,67 @@ class PowerScriptApp(App):
         elif button_id == "quit-button":
 
             self.request_quit()
+        
+        # Prüft, ob ein Fortsetzen-Button angeklickt wurde.
+        elif button_id and button_id.startswith("continue-button-"):
+
+            # Ermittelt das zugehörige Skript.
+            script_name = self.script_continue_button_names.get(button_id)
+
+            if script_name is not None:
+                self.continue_script(script_name)
+
+    def continue_script(self, script_name: str) -> None:
+        """Sendet eine automatische Bestätigung an ein wartendes Skript."""
+
+        # Holt den zugehörigen Prozess.
+        process = self.script_manager.processes.get(script_name)
+
+        # Prüft, ob der Prozess noch läuft.
+        if process is None or process.poll() is not None:
+            self.write_log(
+                "ERROR",
+                f"{script_name}: Prozess läuft nicht mehr."
+            )
+            return
+
+        # Prüft, ob die Eingabepipe verfügbar ist.
+        if process.stdin is None or process.stdin.closed:
+            self.write_log(
+                "ERROR",
+                f"{script_name}: Keine Eingabe mehr möglich."
+            )
+            return
+
+        try:
+            # Sendet das Zeichen 1 ohne zusätzlichen Zeilenumbruch.
+            process.stdin.write("1")
+            process.stdin.flush()
+
+            # Schreibt die automatische Bestätigung ins Skript-Log.
+            self.write_log(
+                script_name,
+                "> Automatische Bestätigung gesendet (1)"
+            )
+
+            # Setzt den Status wieder auf RUNNING.
+            self.set_script_status(script_name, "RUNNING")
+
+            # Blendet den Fortsetzen-Button wieder aus.
+            for button_id, name in self.script_continue_button_names.items():
+
+                if name == script_name:
+                    button = self.query_one(f"#{button_id}", Button)
+                    button.display = False
+                    button.disabled = True
+                    break
+
+        except (BrokenPipeError, OSError, ValueError) as error:
+            self.write_log(
+                "ERROR",
+                f"{script_name}: Fortsetzen fehlgeschlagen: {error}"
+            )
+
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         """Sendet eine Eingabe an den passenden Hintergrundprozess."""
@@ -624,6 +719,15 @@ class PowerScriptApp(App):
 
                 # Schreibt die Meldung in das System-Log.
                 self.write_log("SYSTEM", f"{name}: {message}")
+
+                # Blendet den passenden Fortsetzen-Button ein.
+                for button_id, script_name in self.script_continue_button_names.items():
+
+                    if script_name == name:
+                        button = self.query_one(f"#{button_id}", Button)
+                        button.display = True
+                        button.disabled = False
+                        break
 
             # Prozess wurde beendet.
             elif message_type == "finished":
@@ -724,6 +828,17 @@ class PowerScriptApp(App):
         # Entfernt auch diese Eingabezeilen-Zuordnungen.
         for input_id in input_ids:
             self.script_input_names.pop(input_id, None)
+
+        # Sucht alle Fortsetzen-Buttons, die zu diesem Skript gehören.
+        button_ids = [
+            button_id
+            for button_id, script_name in self.script_continue_button_names.items()
+            if script_name == name
+        ]
+
+        # Entfernt auch diese Button-Zuordnungen.
+        for button_id in button_ids:
+            self.script_continue_button_names.pop(button_id, None)
 
 # Startet die Anwendung, wenn main.py direkt ausgeführt wird.
 if __name__ == "__main__":

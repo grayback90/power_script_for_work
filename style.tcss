@@ -136,10 +136,23 @@
    Eingabezeile
    ========================================== */
 
+/* ==========================================
+   Eingabezeile
+   ========================================== */
+
+/* Gemeinsamer Bereich für Eingabe und Fortsetzen-Button. */
+.script-input-area {
+    width: 100%;
+    height: 4;
+    margin-top: 1;
+    align: center middle;
+}
+
 /* Eingabezeile unterhalb des Skript-Logs. */
 .script-input {
+    width: 1fr;
     height: 3;
-    margin-top: 1;
+    margin: 0;
     border: round #526777;
     background: #202d37;
 }
@@ -147,6 +160,13 @@
 /* Hervorhebung bei aktiver Eingabe. */
 .script-input:focus {
     border: round #397b91;
+}
+
+/* Button zum Fortsetzen eines wartenden Skripts. */
+.continue-button {
+    width: auto;
+    height: 3;
+    margin-left: 1;
 }
 
 
