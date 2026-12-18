@@ -57,6 +57,12 @@ class PowerScriptApp(App):
         # Speichert die zusätzlich konfigurierten Tools.
         self.tools = self.config.get("tools", [])
 
+        # Speichert die konfigurierten Kopiervorlagen.
+        self.templates = self.config.get("templates", [])
+
+        # Speichert die konfigurierten Swagger-Einträge.
+        self.swagger = self.config.get("swagger", [])
+
         # Führt Skripte und Tools für die Prozessverwaltung zusammen.
         self.all_scripts = self.scripts + self.tools
 
@@ -189,48 +195,84 @@ class PowerScriptApp(App):
         # Erstellt die Kopfzeile.
         yield Header()
 
-        # Liest die Einstellung für den zusätzlichen Menübereich.
+        # Liest die Einstellungen für die zusätzlichen Menübereiche.
         settings = self.config["settings"]
         show_tools = settings["show_tools"]
+        show_copy_templates = settings["show_copy_templates"]
+        show_swagger = settings["show_swagger"]
+
+        # Prüft, ob mindestens ein zusätzlicher Bereich angezeigt wird.
+        show_optional_menus = (
+            show_tools
+            or show_copy_templates
+            or show_swagger
+        )
 
         # Ordnet den gesamten Menübereich und den Tab-Bereich nebeneinander an.
         with Horizontal():
 
-            # Linker Bereich mit den Menüspalten und dem System-Bereich.
+            # Linker Bereich mit den Menübereichen und dem System-Bereich.
             with Vertical(
                 id="menu-area",
-                classes="tools-visible" if show_tools else "tools-hidden",
+                classes="tools-visible" if show_optional_menus else "tools-hidden",
             ):
 
-                # Obere Zeile mit Skripten und zusätzlichen Funktionen.
-                with Horizontal():
+                # Enthält die vier Menübereiche in zwei Zeilen.
+                with Vertical(id="menu-grid"):
 
-                    # Linke Spalte: Skripte.
-                    with Vertical(id="scripts-menu"):
+                    # Obere Zeile: Skripte und Programme.
+                    with Horizontal():
 
-                        # Erstellt die Buttons für alle Skripte.
-                        yield from self.create_menu_buttons(
-                            self.scripts,
-                            "script-button-",
-                        )
+                        # Linke Spalte: Skripte.
+                        with Vertical(id="scripts-menu"):
 
-                    # Rechte Spalte nur anzeigen, wenn Tools aktiviert sind.
-                    if show_tools:
-
-                        with Vertical(id="additional-menu"):
-
-                            # Erstellt die Buttons für alle zusätzlichen Tools.
                             yield from self.create_menu_buttons(
-                                self.tools,
-                                "tool-button-",
+                                self.scripts,
+                                "script-button-",
                             )
+
+                        # Rechte Spalte: Programme.
+                        if show_tools:
+
+                            with Vertical(id="additional-menu"):
+
+                                yield from self.create_menu_buttons(
+                                    self.tools,
+                                    "tool-button-",
+                                )
+
+                    # Untere Zeile nur erstellen, wenn mindestens
+                    # einer der beiden Bereiche aktiviert ist.
+                    if show_copy_templates or show_swagger:
+
+                        with Horizontal():
+
+                            # Linke Spalte: Kopiervorlagen.
+                            if show_copy_templates:
+
+                                with Vertical(id="copy-templates-menu"):
+
+                                    yield from self.create_menu_buttons(
+                                        self.templates,
+                                        "template-button-",
+                                    )
+
+                            # Rechte Spalte: Swagger.
+                            if show_swagger:
+
+                                with Vertical(id="swagger-menu"):
+
+                                    yield from self.create_menu_buttons(
+                                        self.swagger,
+                                        "swagger-button-",
+                                    )
 
                 # Unterer Bereich für allgemeine Systemfunktionen.
                 with Vertical(id="system-menu"):
 
-                    # Wenn Tools angezeigt werden,
-                    # stehen die System-Buttons nebeneinander.
-                    if show_tools:
+                    # Bei zusätzlichen Menübereichen stehen die
+                    # System-Buttons nebeneinander.
+                    if show_optional_menus:
 
                         with Horizontal():
 
@@ -244,8 +286,8 @@ class PowerScriptApp(App):
                                 id="quit-button",
                             )
 
-                    # Wenn nur Skripte angezeigt werden,
-                    # stehen die System-Buttons untereinander.
+                    # Ohne zusätzliche Bereiche stehen die
+                    # System-Buttons untereinander.
                     else:
 
                         yield Button(
@@ -279,18 +321,25 @@ class PowerScriptApp(App):
         # Gibt dem System-Tab die erste Tab-Farbe.
         self.query_one("#--content-tab-system-tab").add_class("tab-color-blue")
 
-        # Setzt den Rahmen-Titel der linken Spalte.
+                # Setzt die Rahmen-Titel der sichtbaren Menübereiche.
+        settings = self.config["settings"]
+
         self.query_one("#scripts-menu", Vertical).border_title = "Skripte"
+
+        if settings["show_tools"]:
+            self.query_one("#additional-menu", Vertical).border_title = "Programme"
+
+        if settings["show_copy_templates"]:
+            self.query_one("#copy-templates-menu", Vertical).border_title = "Kopiervorlagen"
+
+        if settings["show_swagger"]:
+            self.query_one("#swagger-menu", Vertical).border_title = "Swagger"
 
         # Setzt den Rahmen-Titel des System-Bereichs.
         self.query_one("#system-menu", Vertical).border_title = "System"
 
         # Verleiht dem System-Bereich einen gelben Rahmen.
         self.query_one("#system-menu", Vertical).styles.border = ("round", "yellow")
-
-        # Setzt den Rahmen-Titel der rechten Spalte, sofern sie existiert.
-        if self.config["settings"]["show_tools"]:
-            self.query_one("#additional-menu", Vertical).border_title = "Weiteres"
 
         # Setzt den Rahmen-Titel des System-Logs.
         self.query_one("#system-log").border_title = "System Log"

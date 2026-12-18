@@ -8,6 +8,8 @@ title = "Config File"
 
 [settings]
 show_tools = true
+show_copy_templates = true
+show_swagger = true
 
 
 # ==========================================
@@ -34,5 +36,23 @@ path = "scripts/example.cmd"
 # ==========================================
 
 [[tools]]
+name = "Beispiel für relativen Pfad"
+path = "scripts/example.cmd"
+
+
+# ==========================================
+# Copy Templates
+# ==========================================
+
+[[templates]]
+name = "Beispiel für relativen Pfad"
+path = "scripts/example.cmd"
+
+
+# ==========================================
+# Swagger
+# ==========================================
+
+[[swagger]]
 name = "Beispiel für relativen Pfad"
 path = "scripts/example.cmd"

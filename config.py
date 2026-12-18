@@ -18,7 +18,7 @@ def load_config():
     Lädt die Konfiguration aus der config.toml und überprüft deren Inhalt.
 
     Relative Pfade werden automatisch in absolute Pfade umgewandelt.
-    Fehlende Skripte und Tools werden gemeldet und übersprungen.
+    Fehlende Dateien werden gemeldet und aus den Menüs entfernt.
     """
 
     # Prüft, ob die Konfigurationsdatei vorhanden ist.
@@ -31,7 +31,7 @@ def load_config():
     with CONFIG_PATH.open("rb") as file:
         config = tomllib.load(file)
 
-    # Hier sammeln wir Warnungen zu fehlenden Skripten und Tools.
+    # Hier sammeln wir Warnungen zu fehlenden Dateien.
     warnings = []
 
     # Holt die allgemeinen Einstellungen.
@@ -42,16 +42,24 @@ def load_config():
             "Der Bereich 'settings' muss ein gültiger Abschnitt sein."
         )
 
-    # Prüft die Anzeige der zusätzlichen Tools.
-    show_tools = settings.get("show_tools", False)
+    # Prüft die Anzeige der zusätzlichen Menübereiche.
+    menu_settings = {
+        "show_tools": settings.get("show_tools", False),
+        "show_copy_templates": settings.get("show_copy_templates", False),
+        "show_swagger": settings.get("show_swagger", False),
+    }
 
-    if not isinstance(show_tools, bool):
-        raise ValueError(
-            "Ungültiger Wert für 'show_tools'. "
-            "Erlaubt sind nur true oder false."
-        )
+    # Überprüft alle Einstellungen auf gültige Boolean-Werte.
+    for setting_name, setting_value in menu_settings.items():
 
-    settings["show_tools"] = show_tools
+        if not isinstance(setting_value, bool):
+            raise ValueError(
+                f"Ungültiger Wert für '{setting_name}'. "
+                "Erlaubt sind nur true oder false."
+            )
+
+        settings[setting_name] = setting_value
+
     config["settings"] = settings
 
     # Holt die konfigurierten Skripte.
@@ -180,6 +188,69 @@ def load_config():
 
         tool["allow_manual_stop"] = allow_manual_stop
 
+    # Holt die konfigurierten Kopiervorlagen.
+    templates = config.get("templates", [])
+
+    if not isinstance(templates, list):
+        raise ValueError(
+            "Der Bereich 'templates' muss eine gültige Liste enthalten."
+        )
+
+    # Holt die konfigurierten Swagger-Einträge.
+    swagger = config.get("swagger", [])
+
+    if not isinstance(swagger, list):
+        raise ValueError(
+            "Der Bereich 'swagger' muss eine gültige Liste enthalten."
+        )
+
+    # Prüft die Einträge beider zusätzlichen Menübereiche.
+    for section_name, entries in (
+        ("Kopiervorlage", templates),
+        ("Swagger", swagger),
+    ):
+        for index, entry in enumerate(entries, start=1):
+
+            if not isinstance(entry, dict):
+                raise ValueError(
+                    f"{section_name} {index} ist kein gültiger Eintrag."
+                )
+
+            if not isinstance(entry.get("name"), str) or not entry["name"].strip():
+                raise ValueError(
+                    f"{section_name} {index} hat keinen gültigen Namen."
+                )
+
+            if not entry.get("path"):
+                raise ValueError(
+                    f"{section_name} '{entry['name']}' hat keinen Pfad."
+                )
+
+            # Wandelt den Pfad in ein Path-Objekt um.
+            entry_path = Path(entry["path"])
+
+            # Relative Pfade beziehen sich auf das Projektverzeichnis.
+            if not entry_path.is_absolute():
+                entry_path = PROJECT_DIR / entry_path
+
+            # Speichert den vollständig aufgelösten Pfad.
+            entry_path = entry_path.resolve()
+            entry["path"] = entry_path
+
+            # Prüft, ob die Datei existiert und eine Datei ist.
+            if not entry_path.exists():
+                entry["_path_valid"] = False
+                warnings.append(
+                    f"{section_name} '{entry['name']}' wurde nicht gefunden: {entry_path}"
+                )
+            elif not entry_path.is_file():
+                entry["_path_valid"] = False
+                warnings.append(
+                    f"Der Pfad von {section_name} '{entry['name']}' ist keine Datei: {entry_path}"
+                )
+            else:
+                entry["_path_valid"] = True
+
     # Prüft, ob alle Skripte und Tools eindeutige Namen besitzen.
     used_names = set()
 
@@ -220,6 +291,16 @@ def load_config():
     config["tools"] = [
         tool for tool in tools
         if tool["_path_valid"]
+    ]
+
+    config["templates"] = [
+        entry for entry in templates
+        if entry["_path_valid"]
+    ]
+
+    config["swagger"] = [
+        entry for entry in swagger
+        if entry["_path_valid"]
     ]
 
     # Speichert die gesammelten Warnungen für die Anwendung.

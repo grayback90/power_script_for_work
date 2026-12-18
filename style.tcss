@@ -1,14 +1,13 @@
-
 /* ==========================================
    Grundlayout
    ========================================== */
 
-/* Linker Gesamtbereich mit aktivierten Tools. */
+/* Linker Gesamtbereich mit zusätzlichen Menübereichen. */
 #menu-area.tools-visible {
     width: 50;
 }
 
-/* Linker Gesamtbereich ohne zusätzliche Tools. */
+/* Linker Gesamtbereich ohne zusätzliche Menübereiche. */
 #menu-area.tools-hidden {
     width: 25;
 }
@@ -18,9 +17,27 @@
     width: 1fr;
 }
 
-/* Obere Menüzeile mit Skripten und Weiteres. */
-#menu-area > Horizontal {
+/* Der Menübereich nutzt den verfügbaren Platz oberhalb des Systems. */
+#menu-grid {
     height: 1fr;
+}
+
+/* Obere Zeile mit Skripten und Programmen erhält den restlichen Platz. */
+#menu-grid > Horizontal:first-child {
+    width: 100%;
+    height: 1fr;
+}
+
+/* Untere Zeile bleibt kompakt. */
+#menu-grid > Horizontal:last-child {
+    width: 100%;
+    height: 11;
+}
+
+#copy-templates-menu,
+#swagger-menu {
+    height: 1fr;
+    max-height: 11;
 }
 
 
@@ -28,21 +45,32 @@
    Menübereiche
    ========================================== */
 
-/* Gemeinsame Gestaltung der beiden Menüspalten. */
+/* Gemeinsame Gestaltung aller Menübereiche. */
 #scripts-menu,
-#additional-menu {
-    width: 25;
+#additional-menu,
+#copy-templates-menu,
+#swagger-menu {
+    width: 1fr;
+    height: 1fr;
     padding: 1 2;
     align: center top;
     border: round #526777;
 }
 
-/* Überschriften der Menübereiche. */
+/* Individuelle Rahmenfarben. */
 #scripts-menu {
     border: round #397b91;
 }
 
 #additional-menu {
+    border: round #397b91;
+}
+
+#copy-templates-menu {
+    border: round #397b91;
+}
+
+#swagger-menu {
     border: round #397b91;
 }
 
@@ -52,6 +80,7 @@
    ========================================== */
 
 #system-menu {
+    width: 100%;
     height: auto;
     min-height: 5;
     border: round #b99a50;
@@ -136,10 +165,6 @@
    Eingabezeile
    ========================================== */
 
-/* ==========================================
-   Eingabezeile
-   ========================================== */
-
 /* Gemeinsamer Bereich für Eingabe und Fortsetzen-Button. */
 .script-input-area {
     width: 100%;
@@ -174,9 +199,11 @@
    Menü-Button Gestaltung
    ========================================== */
 
-/* Grunddarstellung der Skript- und Tool-Buttons. */
+/* Grunddarstellung aller Menü-Buttons. */
 #scripts-menu Button,
-#additional-menu Button {
+#additional-menu Button,
+#copy-templates-menu Button,
+#swagger-menu Button {
     height: 3;
     width: 100%;
     margin-bottom: 1;
@@ -188,13 +215,18 @@
 
 /* Darstellung beim Darüberfahren mit der Maus. */
 #scripts-menu Button:hover,
-#additional-menu Button:hover {
+#additional-menu Button:hover,
+#copy-templates-menu Button:hover,
+#swagger-menu Button:hover {
     background: #354b5b;
     color: white;
 }
 
 /* Darstellung bei gedrücktem Button. */
-#scripts-menu Button:focus {
+#scripts-menu Button:focus,
+#additional-menu Button:focus,
+#copy-templates-menu Button:focus,
+#swagger-menu Button:focus {
     border: none;
 }
 
