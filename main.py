@@ -252,20 +252,22 @@ class PowerScriptApp(App):
 
                                 with Vertical(id="copy-templates-menu"):
 
-                                    yield from self.create_menu_buttons(
-                                        self.templates,
-                                        "template-button-",
-                                    )
+                                    for number, item in enumerate(self.templates, start=1):
+                                        yield Button(
+                                            item["name"],
+                                            id=f"template-button-{number}",
+                                        )
 
                             # Rechte Spalte: Swagger.
                             if show_swagger:
 
                                 with Vertical(id="swagger-menu"):
 
-                                    yield from self.create_menu_buttons(
-                                        self.swagger,
-                                        "swagger-button-",
-                                    )
+                                    for number, item in enumerate(self.swagger, start=1):
+                                        yield Button(
+                                            item["name"],
+                                            id=f"swagger-button-{number}",
+                                        )
 
                 # Unterer Bereich für allgemeine Systemfunktionen.
                 with Vertical(id="system-menu"):
